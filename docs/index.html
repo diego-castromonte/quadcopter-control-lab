@@ -8,7 +8,7 @@
 <header><div class="head"><h1><svg width="34" height="34" viewBox="0 0 40 40" fill="none" stroke="#185bea" stroke-width="3"><path d="M11 11L29 29M29 11L11 29"/><circle cx="8" cy="8" r="6"/><circle cx="32" cy="8" r="6"/><circle cx="8" cy="32" r="6"/><circle cx="32" cy="32" r="6"/><circle cx="20" cy="20" r="4" fill="white"/></svg>Quadcopter Control Lab</h1>
 <nav id="nav"><button class="on">Simulation</button><button>Tuning</button><button>Experiments</button><button>Theory</button></nav>
 <button id="mode" aria-label="Switch between Loop standard and Eigen advanced" aria-pressed="false"><span id="cat"></span><span id="name">Loop<small>Standard ⇄</small></span></button></div></header>
-<main><section id="drawer" hidden></section>
+<main><section id="boot" role="alert">Starting the simulator… If this message stays visible, check that JavaScript is enabled.</section><section id="drawer" hidden></section>
 <section><div class="row"><strong>Target scale</strong><output id="pct"></output><input id="scale" type="range" min="2" max="175" value="100" aria-label="Target scale"><div id="ref"></div>
 <select id="test" aria-label="Scenario"><option>Clean tracking</option><option>Torque step at 2 s</option><option>Torque step + 6 N cap</option></select><button id="reset">↺ Reset</button></div>
 <div class="row extra" id="more"><select id="plant" aria-label="Plant"><option>Full rotational model</option><option>Hover approximation</option><option>Euler coupling only</option><option>Inertia coupling only</option></select><select id="duration" aria-label="Duration"><option value="8">8 seconds</option><option value="5">5 seconds</option></select>
@@ -21,4 +21,497 @@
 <div id="results"><div class="pair" id="cards"></div>
 <section><div class="row space"><h2>Controller comparison</h2><button id="csv">↓ Export traces</button></div><div id="summary"></div></section></div>
 <footer>Diego Castromonte · Developed with assistance from OpenAI’s ChatGPT · Loop &amp; Eigen inspired by Umbreon<br>Attitude simulation only · <a href="https://github.com/diego-castromonte/quadcopter-control-lab">Source &amp; study guide ↗</a></footer></main>
-<script src="gains.js"></script><script src="engine.js"></script><script src="view.js"></script><script src="ui.js"></script></html>
+<script>
+window.addEventListener('error',function(e){
+ const notice=document.getElementById('boot');
+ notice.hidden=false;
+ notice.textContent='Simulator error at line '+e.lineno+' — '+e.message;
+});
+</script>
+<script>
+(function(){
+'use strict';
+const copySettings=value=>JSON.parse(JSON.stringify(value));
+
+// gains.js
+const gains = {
+  "PID_opt": {
+    "Kaw_pitch": 1.764479541122708,
+    "Kaw_roll": 1.764479541122708,
+    "Kaw_yaw": 1.764479541122708,
+    "Ki_pitch_rate": 0.2886252101297108,
+    "Ki_roll_rate": 0.2886252101297108,
+    "Ki_yaw_rate": 0.2886252101297108,
+    "Kp_pitch_angle": 3.740594029202607,
+    "Kp_pitch_rate": 0.2157663207378321,
+    "Kp_roll_angle": 3.740594029202607,
+    "Kp_roll_rate": 0.2157663207378321,
+    "Kp_yaw_angle": 2.896983736517609,
+    "Kp_yaw_rate": 0.3198968344863282
+  },
+  "SF_opt": {
+    "Kx_int": [
+      [
+        6.299016783621752,
+        6.2990167836280255,
+        83.51395279745913,
+        1.03449671297233,
+        1.0344967129729221,
+        13.950465374428354,
+        1.2849784074194142,
+        -0.25130741441130106,
+        -0.24505741441020837,
+        -0.2513074144115401
+      ],
+      [
+        -6.299016783628083,
+        6.299016783629989,
+        -83.51395279667332,
+        -1.0344967129729883,
+        1.0344967129730729,
+        -13.950465374347099,
+        -0.2513074144101501,
+        1.2849784074182982,
+        -0.2513074144100709,
+        -0.2450574144115621
+      ],
+      [
+        -6.2990167836326005,
+        -6.299016783627458,
+        83.51395279745641,
+        -1.0344967129732945,
+        -1.0344967129728129,
+        13.950465374428141,
+        -0.24505741441028162,
+        -0.25130741441132026,
+        1.2849784074194783,
+        -0.25130741441151355
+      ],
+      [
+        6.299016783626335,
+        -6.299016783622922,
+        -83.51395279667177,
+        1.0344967129726463,
+        -1.0344967129724087,
+        -13.950465374347003,
+        -0.2513074144101122,
+        -0.24505741441134368,
+        -0.2513074144101034,
+        1.2849784074180794
+      ]
+    ],
+    "Ki_int": [
+      [
+        -11.93508008967118,
+        -11.93508008968644,
+        -158.23830122757363
+      ],
+      [
+        11.935080089686373,
+        -11.935080089691684,
+        158.23830122565988
+      ],
+      [
+        11.935080089697848,
+        11.93508008968535,
+        -158.23830122756613
+      ],
+      [
+        -11.93508008968275,
+        11.935080089673756,
+        158.2383012256556
+      ]
+    ],
+    "Kaw_sf": [
+      [
+        0.0781593206137208,
+        -0.07815932061384075,
+        -0.0781593206138229,
+        0.07815932061374446
+      ],
+      [
+        0.07815932061381461,
+        0.07815932061381514,
+        -0.07815932061375318,
+        -0.07815932061375203
+      ],
+      [
+        0.005895145132728114,
+        -0.005895145132652722,
+        0.005895145132718273,
+        -0.005895145132651192
+      ]
+    ],
+    "ref_rate_limit": 0.6656164617194482,
+    "N": [
+      [
+        0.9502381228696245,
+        0.950238122869635,
+        12.598496632932743
+      ],
+      [
+        -0.9502381228696236,
+        0.9502381228696106,
+        -12.598496632932807
+      ],
+      [
+        -0.9502381228696232,
+        -0.9502381228696101,
+        12.598496632932772
+      ],
+      [
+        0.9502381228696218,
+        -0.9502381228696365,
+        -12.59849663293281
+      ]
+    ]
+  },
+  "L": [
+    [
+      13.994175608066818,
+      0.00992761497701802,
+      0.004125026615194439,
+      1.012952126113278,
+      -0.009728538909977994,
+      0.03542174550567239
+    ],
+    [
+      0.012161156515299323,
+      17.39459037837919,
+      -1.075667733138452,
+      0.018672845391658477,
+      1.0492326276214952,
+      -0.0773263794918035
+    ],
+    [
+      0.005101184194240518,
+      -1.0759916414731356,
+      19.555763854948772,
+      0.008611815904424613,
+      0.021255315582282663,
+      0.9643165671527982
+    ],
+    [
+      0.49950405800694125,
+      -0.39319870881664293,
+      -0.15812835385169557,
+      8.606032968469945,
+      -2.001992984562842,
+      0.5152579784355139
+    ],
+    [
+      -0.7590152958008447,
+      2.7531027649140727,
+      1.1447795715740618,
+      -1.8904419266602517,
+      10.070521265828448,
+      9.803834190886265
+    ],
+    [
+      0.04019235408856489,
+      -0.09319418074231726,
+      -0.040188996585416074,
+      0.028437383099313946,
+      0.2826496241992,
+      12.378915924141186
+    ],
+    [
+      0.003622591042630543,
+      -0.2763166745456595,
+      -0.1153482361940426,
+      0.8682144571363448,
+      0.6152423705830729,
+      0.8885771615413085
+    ],
+    [
+      0.15523715386870235,
+      -0.35370143518697666,
+      -0.14730755921717956,
+      -0.3179561403276504,
+      0.5052233712777524,
+      -3.3677945437693966
+    ],
+    [
+      -0.07205994805181737,
+      0.486525656082585,
+      0.20431097488292554,
+      -1.0768621356998105,
+      -1.0808720704431851,
+      4.436647626668415
+    ],
+    [
+      -0.08680322863020695,
+      0.14350348858733347,
+      0.05834939691549197,
+      0.5265865183850065,
+      -0.03955008734800852,
+      -1.9573407202633222
+    ]
+  ]
+};
+
+;
+
+// engine.js
+// All torques in N m. Four motor states are deviations from level hover.
+const hover=2.344*9.81/4, arm=.25/Math.sqrt(2), k=.02;
+const signs=[[1,-1,-1,1],[1,1,-1,-1],[1,-1,1,-1]];
+const coeff=[arm,arm,k],J=[.02,.02,.03],axis=[0,1,2],motors=[0,1,2,3];
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const torque=f=>axis.map(i=>coeff[i]*dot(signs[i],f));
+const clamp=(v,l,h)=>Math.min(h,Math.max(l,v));
+function simulate(sf,full,target,limit=2*hover,step=0,seconds=8,sub=1){
+ const P=gains.PID_opt,S=gains.SF_opt;
+ const vector=field=>['roll','pitch','yaw'].map(n=>P[field.replace('@',n)]);
+ const angle=vector('Kp_@_angle'),kp=vector('Kp_@_rate'),ki=vector('Ki_@_rate'),aw=vector('Kaw_@');
+ let x=Array(sf?23:13).fill(0),cmd,clipped,desired,dist,points=[],sat=0;
+ function rhs(y){
+  const [phi,theta,psi,p,q,r]=y,sp=Math.sin(phi),cp=Math.cos(phi),st=Math.sin(theta),ct=Math.cos(theta);
+  const yaw=(q*sp+r*cp)/ct;
+  const da=(full===true||full==="kin")?[p+yaw*st,q*cp-r*sp,yaw]:[p,q,r];
+  const tau=torque(y.slice(6,10));
+  const cross=(full===true||full==="rot")?[-.01*q*r,.01*p*r,0]:[0,0,0];
+  const dw=axis.map(i=>(tau[i]+cross[i]+dist-.015*y[3+i])/J[i]);
+  let e,u;
+  if(sf){
+   const hat=y.slice(13),integral=y.slice(10,13);
+   cmd=motors.map(i=>dot(S.N[i],desired)-dot(S.Kx_int[i],hat)-dot(S.Ki_int[i],integral));
+  }else{
+   const [a,b,c]=axis.map(i=>angle[i]*(target[i]-y[i]));
+   e=[a-c*st,b*cp+c*sp*ct,-b*sp+c*cp*ct].map((v,i)=>clamp(v,-.5,.5)-y[3+i]);
+   u=e.map((v,i)=>kp[i]*v+y[10+i]);
+   cmd=motors.map(m=>axis.reduce((s,i)=>s+signs[i][m]*u[i]/(4*coeff[i]),0));
+  }
+  clipped=cmd.map(v=>clamp(v,-hover,limit-hover));
+  const df=motors.map(i=>20*(clipped[i]-y[6+i]));
+  if(!sf){
+   const ts=torque(clipped);
+   return [...da,...dw,...df,...axis.map(i=>ki[i]*e[i]+aw[i]*(ts[i]-u[i]))];
+  }
+  const diff=clipped.map((v,i)=>v-cmd[i]);
+  const di=axis.map(i=>desired[i]-y[i]+dot(S.Kaw_sf[i],diff));
+  const h=y.slice(13),th=torque(h.slice(6)),res=y.slice(0,6).map((v,i)=>v-h[i]);
+  const dh=[...h.slice(3,6),...axis.map(i=>(th[i]-.015*h[3+i])/J[i]),...motors.map(i=>20*(clipped[i]-h[6+i]))];
+  return [...da,...dw,...df,...di,...dh.map((v,i)=>v+dot(gains.L[i],res))];
+ }
+ const dt=.001/sub;
+ for(let n=0;n<=seconds*1000*sub;n++){
+  const ms=Math.floor(n/sub);
+  desired=target.map(v=>Math.sign(v)*Math.min(Math.abs(v),(ms+1)*.001*S.ref_rate_limit));
+  dist=ms>=2000?step:0;
+  const a=rhs(x);
+  if(n%sub===0)points.push([n*dt,...x.slice(0,6),...cmd.map(v=>v+hover),...x.slice(6,10).map(v=>v+hover)]);
+  if(n===seconds*1000*sub)break;
+  sat+=dt*cmd.filter((v,i)=>Math.abs(v-clipped[i])>1e-8).length;
+  const next=(v,h)=>x.map((z,i)=>z+v[i]*h);
+  const b=rhs(next(a,dt/2)),c=rhs(next(b,dt/2)),d=rhs(next(c,dt));
+  x=x.map((v,i)=>v+dt*(a[i]+2*b[i]+2*c[i]+d[i])/6);
+  if(Math.abs(x[1])>1.4||!Number.isFinite(x[0]))throw Error('Outside pitch range');
+ }
+ return {points,sat};
+}
+
+;
+
+// view.js
+function surface(el){
+ const w=el.clientWidth,h=el.clientHeight,d=Math.min(devicePixelRatio,2);
+ if(el.width!==Math.round(w*d)||el.height!==Math.round(h*d)){el.width=w*d;el.height=h*d}
+ const c=el.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
+ return [c,w,h]
+}
+function drone(el,s,color,deg){
+ const [c,w,h]=surface(el),{sin,cos,PI}=Math;
+ const zoom=Math.min(w/420,h/220),cx=w/2,cy=h*.52;
+ function line(a,b,col,l){
+ c.beginPath();c.moveTo(...a);c.lineTo(...b);c.strokeStyle=col;c.lineWidth=l;c.stroke()}
+ for(let i=-20;i<=20;i++){
+ line([cx+i*14,46],[cx+i*70,h],'#d9e3f090',1);
+ let y=46+i*i*2;if(i>=0)line([0,y],[w,y],'#d9e3f090',1)}
+ c.font='600 12px system-ui';c.fillStyle='#485e7b';
+ c.fillText(['Roll','Pitch','Yaw'].map((v,i)=>v+' '+(s[i+1]*deg).toFixed(1)+'°').join('     '),18,23)
+ c.translate(cx,cy);c.scale(zoom,zoom);
+ c.fillStyle='#243c5916';c.beginPath();c.ellipse(0,56,108,13,0,0,2*PI);c.fill()
+ const [t,phi,theta,psi]=s;
+ function rotate(x,y,a){return [x*cos(a)-y*sin(a),x*sin(a)+y*cos(a)]}
+ function project(x,y,z){
+ [y,z]=rotate(y,z,phi);[z,x]=rotate(z,x,theta);[x,y]=rotate(x,y,psi+.34);
+ return [x,.44*y-.898*z,.898*y+.44*z]}
+ let faces=[];
+ function poly(coords,col,edge){
+ const p=coords.map(v=>project(...v));faces.push([p.reduce((a,b)=>a+b[2],0)/p.length,()=>{c.beginPath();p.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.fillStyle=col;c.fill();c.strokeStyle=edge||col;c.lineWidth=.7;c.stroke()}])}
+ function box(x,y,z,a,b,d,angle,top,side){
+ const ring=h=>[[-a,-b],[a,-b],[a,b],[-a,b]].map(([u,v])=>{const [i,j]=rotate(u,v,angle);return [x+i,y+j,z+h]})
+ const lo=ring(-d),hi=ring(d);poly(lo,'#142031');poly(hi,top);
+ for(let i=0;i<4;i++){let j=(i+1)%4;poly([lo[i],lo[j],hi[j],hi[i]],i%2?side:'#172232')}}
+ function disc(x,y,z,r,col){poly(Array.from({length:24},(_,i)=>[x+r*cos(i*PI/12),y+r*sin(i*PI/12),z]),col)}
+ for(let m=0;m<4;m++){
+ let a=PI*(.25+m/2),x=92*cos(a),y=92*sin(a)
+ for(let j=1;j<=5;j++)box(x*j/5.5,y*j/5.5,0,9,7,4,a,j===4?color:'#3f4f60',j===4?color:'#263446')
+ for(let i=-4;i<=11;i+=3)disc(x,y,i,13,i===5?color:i===11?'#536174':'#162235')
+ disc(x,y,13,43,'#52729515')
+ box(x,y,14,42,3,1,a+(m%2?-1:1)*t*17,'#26354cbb','#2c384a99')
+ disc(x,y,16,6,'#172637');disc(x,y,17,3,'#bccee1')
+ }
+ box(0,0,0,30,23,8,0,'#4a5e78','#273447')
+ box(0,0,11,24,18,4,0,'#233146','#101b29')
+ box(0,0,16,6,18,1,0,color,color)
+ poly([[23,0,17],[11,6,17],[11,-6,17]],'#fff')
+ for(let i of [-1,1])for(let j of [-1,1])disc(20*i,14*j,17,1.7,'#aabdd0')
+ faces.sort((a,b)=>a[0]-b[0]).forEach(f=>f[1]())
+}
+function chart(el,sets,cursor,mark){
+ const [c,w,h]=surface(el),len=sets[0].v.length-1;
+ let min=0,max=0;
+ for(let a of sets)for(let v of a.v){min=Math.min(v,min);max=Math.max(max,v)}
+ let pad=(max-min||1)*.09;min-=pad;max+=pad;
+ const X=i=>44+(w-58)*i/len,Y=v=>10+(h-37)*(max-v)/(max-min)
+ c.font='11px system-ui';c.fillStyle='#526983'
+ for(let i=0;i<=4;i++){
+ let x=X(i*len/4),y=10+(h-37)*i/4;
+ c.fillStyle='#dfe7f1';c.fillRect(44,y,w-58,1);c.fillRect(x,10,1,h-37)
+ c.fillStyle='#526983';c.textAlign='right';c.fillText((max-(max-min)*i/4).toFixed(max-min<3?2:1),39,y+4)
+ c.textAlign='center';c.fillText(i*len/4000+'s',x,h-7)}
+ if(mark){c.fillStyle='#b75036';c.fillRect(X(2000),9,1,h-36);c.fillText('step',X(2000)+15,12)}
+ for(const {v,col,dash} of sets){
+ c.beginPath();c.strokeStyle=col;c.lineWidth=dash?1.4:2.2;c.setLineDash(dash?[5,4]:[])
+ for(let i=0;i<=len;i+=2)c.lineTo(X(i),Y(v[i]));c.stroke()}
+ c.setLineDash([]);c.fillStyle='#24355277';c.fillRect(X(cursor),10,1,h-37)
+ for(const {v,col,dash} of sets)if(!dash){c.beginPath();c.arc(X(cursor),Y(v[cursor]),4,0,7);c.fillStyle=col;c.fill()}
+}
+
+;
+
+// ui.js
+'use strict';
+const $=id=>document.getElementById(id),deg=180/Math.PI,axes=['Roll','Pitch','Yaw'],colors=['#185bea','#e16714'],names=['Cascaded PID','Enhanced state feedback'],baseline=copySettings(gains);
+let data=[],ref=[],tabs=[0,0],selected=[0,0],motor=[0,0],page=0,running=false,now=650,last=0,timer,groups=[],valid=false,advanced=false;
+const fmt=(x,n=2)=>x==null?'—':x.toFixed(n);
+function options(labels,pick){return labels.map((v,i)=>`<option ${pick===i?'selected':''}>${v}</option>`).join('')}
+axes.forEach((a,i)=>$('custom').insertAdjacentHTML('beforeend',`<label>${a} <input type="number" min="-${[55,35,30][i]}" max="${[55,35,30][i]}" step="any" value="${[28.65,17.19,11.46][i]}" id="axis${i}"></label>`))
+names.forEach((n,i)=>{
+ $('cards').insertAdjacentHTML('beforeend',`<article style="--ink:${colors[i]}"><div class="pad"><h2><span class="dot"></span>${n}</h2><nav id="tabs${i}"><button>Response</button><button>Motor thrust</button><button>Notes</button></nav></div><canvas class="scene" id="view${i}" aria-label="${n} attitude"></canvas><div class="panel" id="panel${i}"></div></article>`)
+ Array.from($('tabs'+i).children).forEach((b,j)=>b.onclick=()=>{tabs[i]=j;panel(i);draw()})
+})
+function metrics(p,j){
+ const goal=ref[j],e=p.map(v=>Math.abs(v[j+1]-goal)),n=p.length-1
+ let iae=(e.reduce((a,b)=>a+b)-.5*(e[0]+e[n]))/1000;
+ let t=e.findLastIndex(v=>v>.02*Math.abs(goal))
+ return {iae:iae*deg,mae:goal?100*iae/Math.abs(goal)/(n/1000):null,final:e[n]*deg,os:goal?100*Math.max(0,...p.map(v=>v[j+1]/goal-1)):null,settle:goal&&t<n?(t+1)/1000:null,peak:Math.max(...p.map(v=>Math.abs(v[4+j])))*deg}
+}
+function panel(i){
+ let root=$('panel'+i),d=data[i],m=d.metrics,j=selected[i]%3,b=tabs[i],n=m[j];
+ Array.from($('tabs'+i).children).forEach((el,k)=>el.className=k===b?'on':'')
+ if(b===2){
+ root.innerHTML=`<h3>Tracking</h3><p>${axes.map((a,k)=>a+' final error '+fmt(m[k].final,3)+'°').join(' · ')}. ${d.mean==null?'Percentage errors are omitted for zero targets.':'Mean normalized error across axes was '+fmt(d.mean)+'%.'}</p>
+ <h3>Motor limits</h3><p>${d.sat>0?fmt(d.sat,3)+' motor-seconds of clipping. Compare requested and actual thrust in Motor thrust.':'All requests stayed within the motor limits. The motor response still lags behind commands.'}</p>
+ <h3>What to look for</h3><p>${i?'The angle reference ramps at '+fmt(gains.SF_opt.ref_rate_limit*deg,1)+'°/s. The dashed target shows the original request.':'The rate loop limits each requested body rate to ±28.65°/s. Actual rates can exceed this.'}</p>
+ ${advanced?'<h3>Body rate peaks</h3><p>'+m.map((v,k)=>['p','q','r'][k]+' = '+fmt(v.peak)+'°/s').join(' · ')+'</p>':''}
+ <h3>Try next</h3><p>${$('test').selectedIndex?'Repeat with clean tracking to separate the disturbance from the initial maneuver.':'Try the torque step and inspect the response after 2 seconds.'}</p>`
+ return}
+ let idx=b?motor[i]:selected[i],p=d.points,series=v=>({v,col:colors[i]}),dash=v=>({v,col:'#687992',dash:true})
+ groups[i]=b?[dash(p.map(x=>x[7+idx])),series(p.map(x=>x[11+idx])),{...dash(p.map(()=>d.limit)),col:'#b73350'}]:idx<3?[dash(p.map(()=>ref[j]*deg)),series(p.map(x=>x[j+1]*deg))]:[series(p.map(x=>idx<6?x[j+4]*deg:(ref[j]-x[j+1])*deg))]
+ root.innerHTML=`<div class="row space"><select aria-label="${names[i]} signal" id="sel${i}">${options(b?[1,2,3,4].map(v=>'Motor '+v+' (N)'):[...axes.map(v=>v+' (°)'),...['p','q','r'].map(v=>v+' (°/s)'),...axes.map(v=>v+' error (°)')],idx)}</select><small>${b?'Actual · – – Request · Red limit':idx<3?'– – Target':'At cursor'} &nbsp; <b id="cursor${i}"></b></small></div><canvas class="graph" id="graph${i}" aria-label="Signal over time"></canvas><div class="note">${b?'Peak request '+fmt(Math.max(...p.map(v=>v[7+idx])))+' N · Peak actual '+fmt(Math.max(...p.map(v=>v[11+idx])))+' N':idx<3?(n.settle!=null?'Within 2% from '+fmt(n.settle)+' s':ref[j]?'Outside 2% at the end':'Zero target')+' · '+(n.os==null?'Final error '+fmt(n.final)+'°':fmt(n.os)+'% overshoot'):idx<6?'Peak speed '+fmt(n.peak)+'°/s':'Final absolute error '+fmt(n.final,3)+'°'}</div>`
+ $('sel'+i).onchange=e=>{(b?motor:selected)[i]=e.target.selectedIndex;panel(i);draw()}
+ $('graph'+i).onclick=e=>seek(Math.round(clamp((e.offsetX-44)/(e.target.clientWidth-58),0,1)*(p.length-1)))
+}
+function summary(){
+ const a=data[0],b=data[1],mean=d=>d.mean==null?'—':fmt(d.mean)+'%'
+ $('summary').innerHTML=`<div class="scroll"><table><thead><tr><th>Controller</th>${axes.map(x=>'<th>'+x+' settling (s)</th>').join('')}<th>Mean error</th><th>Motor-s</th></tr></thead><tbody>${data.map((d,i)=>`<tr style="--ink:${colors[i]}"><td><span class="dot"></span>${names[i]}</td>${d.metrics.map(v=>'<td>'+fmt(v.settle)+'</td>').join('')}<td>${mean(d)}</td><td>${fmt(d.sat,3)}</td></tr>`).join('')}</tbody></table></div>
+ <p>${a.mean==null?'Use absolute errors for zero targets.':Math.abs(a.mean-b.mean)<.005?'The mean errors are nearly equal.':names[a.mean<b.mean?0:1]+' had '+fmt(Math.abs(a.mean-b.mean))+' percentage points less average tracking error in this run.'} ${!a.sat&&!b.sat?'Neither controller hit a motor limit.':''}</p>
+ <small>Settling uses the last entry into ±2% of the target over this entire run. A dash indicates a zero target or no settling. Mean error averages normalized absolute error across three axes. Motor-s sums clipping time across motors.</small>
+ <div class="scroll extra"><table><tr><th>Signal</th><th>IAE (°·s)</th><th>Final error (°)</th><th>Peak rate (°/s)</th><th>Overshoot (%)</th></tr>${data.map((d,i)=>d.metrics.map((m,j)=>`<tr><td>${i?'SF':'PID'} · ${axes[j]}</td><td>${fmt(m.iae)}</td><td>${fmt(m.final,4)}</td><td>${fmt(m.peak)}</td><td>${fmt(m.os)}</td></tr>`).join('')).join('')}</table></div>`
+}
+function draw(){
+ if(!valid)return
+ $('time').value=now;$('clock').textContent=fmt(now/1000,3)+' s'
+ data.forEach((d,i)=>{
+ drone($('view'+i),d.points[now],colors[i],deg)
+ if(tabs[i]!==2){chart($('graph'+i),groups[i],now,d.step!==0);$('cursor'+i).textContent=fmt(groups[i].find(v=>!v.dash).v[now])}
+ })
+}
+function stop(){running=false;$('play').textContent='▶ Play'}
+function seek(t){stop();now=t;draw()}
+function run(){
+ stop();valid=false;$('results').hidden=true;$('error').textContent=''
+ let manual=$('manual').checked;
+ $('scale').disabled=manual;$('pct').textContent=manual?'Custom':$('scale').value+'%'
+ ref=[.5,.3,.2].map((v,j)=>{let el=$('axis'+j);el.disabled=!manual;return manual?el.valueAsNumber/deg:v*$('scale').value/100})
+ $('ref').innerHTML=axes.map((a,j)=>`<span>${a}<b>${fmt(ref[j]*deg)}°</b></span>`).join('')
+ let test=$('test').selectedIndex,seconds=+$('duration').value,limit=test===2?$('cap').valueAsNumber:2*hover,step=test?$('step').valueAsNumber:0
+ $('step').disabled=!test;$('cap').disabled=test!==2;
+ $('status').textContent=$('plant').selectedOptions[0].text+' · '+seconds+' s · '+fmt(limit)+' N per motor'+(test?' · '+step+' N·m at 2 s':'')+(JSON.stringify(gains)!==JSON.stringify(baseline)?' · Custom tuning':'')
+ try{
+ if([...document.querySelectorAll('main input[type=number]:enabled')].some(el=>!el.value||!el.validity.valid))throw Error('Enter values inside the permitted ranges.')
+ data=[false,true].map(sf=>{
+ let d=simulate(sf,[true,false,'kin','rot'][$('plant').selectedIndex],ref,limit,step,seconds)
+ d.metrics=axes.map((_,j)=>metrics(d.points,j));d.mean=ref.every(Boolean)?d.metrics.reduce((a,b)=>a+b.mae/3,0):null
+ return {...d,step,limit}})
+ $('time').max=seconds*1000;now=Math.min(now,seconds*1000)
+ $('results').hidden=false;valid=true;panel(0);panel(1);summary();draw()
+ }catch(e){$('error').textContent=e.message+' Reduce the command or reset.'}
+}
+$('time').oninput=e=>seek(+e.target.value)
+function tick(t){if(!running)return;now=Math.min(+$('time').max,now+Math.round((t-last)*$('speed').value));last=t;draw();if(now>=$('time').max)stop();else requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(!valid||running)return stop();if(now>=+$('time').max)now=0;running=true;last=performance.now();$('play').textContent='Ⅱ Pause';requestAnimationFrame(tick)}
+window.onresize=draw
+let beta=1,aw=1
+function show(j){
+ page=j;Array.from($('nav').children).forEach((b,k)=>b.className=k===j?'on':'')
+ const box=$('drawer');box.hidden=!j
+ let inputs=[]
+ function field(label,val,min,max,fn){
+ const id=inputs.push(fn)-1;return `<label>${label}<input type="number" required step="any" title="${min} to ${max}" min="${min}" max="${max}" id="f${id}" value="${val}"></label>`}
+ const P=gains.PID_opt,S=gains.SF_opt
+ if(j===1){
+ box.innerHTML='<h2>Controller tuning</h2><p>Change one setting and watch both plots. Reset restores the saved gains and the standard maneuver. Switch to Eigen for anti-windup settings.</p>'+
+ axes.map(a=>'<div class="row"><b style="width:48px">'+a+'</b>'+['Kp_@_angle','Kp_@_rate','Ki_@_rate','Kaw_@'].slice(0,advanced?4:3).map((key,k)=>{
+ let name=key.replace('@',a.toLowerCase());return field(['Angle P','Rate P','Rate I','Anti-windup'][k],+P[name].toFixed(5),0,[10,1,2,6][k],v=>P[name]=v)
+ }).join('')+'</div>').join('<br>')+
+ '<h3>Enhanced state feedback</h3><div class="row">'+field('Feedforward ×',beta,0,3,v=>{beta=v;S.N=baseline.SF_opt.N.map(r=>r.map(x=>v*x))})+
+ field('Slew (rad/s)',+S.ref_rate_limit.toFixed(6),.1,1.5,v=>S.ref_rate_limit=v)+
+ (advanced?field('Anti-windup ×',aw,0,3,v=>{aw=v;S.Kaw_sf=baseline.SF_opt.Kaw_sf.map(r=>r.map(x=>v*x))}):'')+'</div><small>Feedback poles and observer gains are fixed. Values shown are rounded. Edits last until reset or reload.</small>'
+ inputs.forEach((fn,k)=>$('f'+k).onchange=e=>{if(e.target.reportValidity())fn(+e.target.value);run()})
+ }
+ if(j===2){
+ box.innerHTML='<h2>Guided experiments</h2><p>Choose a test to restore the saved gains and load its conditions. Replay both controllers together.</p>'+[
+ ['Large turns','Watch yaw at 175%. Compare the full plant with the hover approximation using the next test.'],
+ ['Hover approximation','Same large targets. Does the orange yaw trace settle sooner when rotation axes are decoupled?'],
+ ['Disturbance','At 2 seconds each axis receives −0.01 N·m. Compare the final errors with the largest deviations.'],
+ ['Thrust limits','Each motor has only 0.25 N above hover. Inspect the Motor thrust tab for clipping.']
+ ].map(([t,d],i)=>`<p><button id="exp${i}">${t}</button> ${d}</p>`).join('')
+ for(let k=0;k<4;k++)$('exp'+k).onclick=()=>{reset(k<2?175:100,k===1?1:0,k<2?0:k-1);show(0);if(valid)$('play').click()}
+ }
+ if(j===3)box.innerHTML=`<h2>Reading the simulation</h2>
+ <h3>Attitude and rates</h3><p>Roll tilts the frame sideways, pitch tips the nose, and yaw turns the heading. The display rotates the drone in place. Near level, body rates p, q and r approximate the three angle derivatives. At large tilts, pitching can also change heading.</p>
+ <h3>Cascaded PID</h3><p>The outer P loop asks for a rotation rate. The inner PI loop uses rate error and accumulated error to request torque. The derivative gains are zero. Rate feedback can still brake the drone when it reaches the target.</p>
+ <h3>Enhanced state feedback</h3><p>The observer estimates three angles, three rates and four thrust deviations. Feedforward acts on the ramped target, feedback corrects the estimated state, and integrated angle error helps reject persistent torque.</p>
+ <div class="extra"><h3>Equations near hover</h3><p>pᵣ = Kₐ(φᵣ − φ) &nbsp; · &nbsp; τ = Kₚ(pᵣ − p) + I &nbsp; · &nbsp; dI/dt = Kᵢ(pᵣ − p) + Kₐw(τlimited − τ)</p><p>Δu = N rᵣ − Kₓ x̂ − Kᵢ z &nbsp; · &nbsp; dz/dt = rᵣ − angles + Kₐw(Δu limited − Δu)</p><p>Full Euler yaw rate = (q sin φ + r cos φ) / cos θ. Motor time constant = 50 ms. The observer uses the hover approximation in every test.</p></div>
+ <a href="https://github.com/diego-castromonte/quadcopter-control-lab#study-guide">Open the illustrated equations and study guide ↗</a>`
+}
+function reset(scale=100,plant=0,test=0){
+ Object.assign(gains,copySettings(baseline));beta=aw=1;now=650;tabs=[0,0];selected=[0,0];motor=[0,0]
+ $('scale').value=scale;$('manual').checked=false;$('plant').selectedIndex=plant;$('test').selectedIndex=test
+ for(let id of ['axis0','axis1','axis2','cap','step'])$(id).value=$(id).defaultValue
+ $('duration').value=8;$('speed').value=1;show(page);run()
+}
+$('reset').onclick=()=>reset()
+Array.from($('nav').children).forEach((b,j)=>b.onclick=()=>{show(j);if(!valid)run()})
+$('mode').onclick=()=>{
+ advanced=!advanced;document.body.classList.toggle('adv',advanced);$('mode').setAttribute('aria-pressed',advanced)
+ $('name').innerHTML=advanced?'Eigen<small>Advanced ⇄</small>':'Loop<small>Standard ⇄</small>'
+ show(page);if(valid){summary();panel(0);panel(1);draw()}else run()
+}
+for(let id of ['step','cap','test','manual','axis0','axis1','axis2','duration','plant'])$(id).onchange=run
+$('scale').oninput=()=>{clearTimeout(timer);$('pct').textContent=$('scale').value+'%';timer=setTimeout(run,90)}
+$('csv').onclick=()=>{
+ let lines=['controller,time_s,roll_rad,pitch_rad,yaw_rad,p_rad_s,q_rad_s,r_rad_s,cmd1_N,cmd2_N,cmd3_N,cmd4_N,actual1_N,actual2_N,actual3_N,actual4_N,roll_target_rad,pitch_target_rad,yaw_target_rad']
+ data.forEach((d,i)=>d.points.forEach(p=>lines.push([i?'EnhancedSF':'PID',...p,...ref].join(','))))
+ let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));link.download='attitude-traces.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+}
+run()
+
+;
+document.getElementById('boot').hidden=true;
+})();
+</script></html>
