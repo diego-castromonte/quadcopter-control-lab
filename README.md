@@ -68,7 +68,7 @@ The four motor **commands** are inputs. The four actual thrusts are states becau
 
 | Quantity | Formula |
 |---|---|
-| Motor response | $\dot F_i=\frac{\operatorname{sat}(F_{i,\mathrm{cmd}})-F_i}{\tau_m}$ |
+| Motor response | $\dot F_i=\frac{\mathrm{sat}(F_{i,\mathrm{cmd}})-F_i}{\tau_m}$ |
 | Motor time constant | $\tau_m=0.05\ \mathrm{s}$ |
 
 After 50 ms a motor has covered about 63% of a step toward its new attainable thrust. Saturation clips the request to the motor limits. Lag determines how fast the motor gets there.
