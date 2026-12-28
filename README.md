@@ -66,10 +66,10 @@ Start with a question you can answer from the graph. Open a section to check you
 
 The four motor **commands** are inputs. The four actual thrusts are states because a motor takes time to respond. For an absolute thrust command, the first-order motor model is
 
-$$
+```math
 \dot F_i=\frac{\operatorname{sat}(F_{i,\mathrm{cmd}})-F_i}{\tau_m},
 \qquad \tau_m=0.05\ \mathrm{s}.
-$$
+```
 
 After 50 ms a motor has covered about 63% of a step toward its new attainable thrust. Saturation clips the request to the motor limits. Lag determines how fast the motor gets there.
 
@@ -92,16 +92,16 @@ Picture time on the horizontal axis and roll angle on the vertical axis. At the 
 | Action | What to look for on an error graph | Contribution |
 |---|---|---|
 | Proportional | Current signed height | $K_p e(t)$ |
-| Integral | Signed area accumulated so far | $K_i\int_0^t e(s)\,ds$ |
-| Derivative | Current slope | $K_d\,de/dt$ |
+| Integral | Signed area accumulated so far | $`K_i\int_0^t e(s)\,ds`$ |
+| Derivative | Current slope | $K_d\frac{de}{dt}$ |
 
 **Which error?** The outer P loop sees angle error. The inner PI loop sees rate error. The D gain is zero in this project. For a near-level, roll-only example with limits inactive,
 
-$$
+```math
 p_{\mathrm{ref}}=K_a(\phi_{\mathrm{ref}}-\phi),\qquad
 e_p=p_{\mathrm{ref}}-p,\qquad
 \tau_x=K_p e_p+I_p.
-$$
+```
 
 At the target, the outer loop requests zero rate. If the drone is still rolling at +20°/s, the rate error is −20°/s, or −0.349 rad/s. With the saved roll rate gain of 0.21577, the **proportional part** asks for about −0.075 N·m. The stored integral can change the total torque. That negative rate feedback explains how the drone can brake with the derivative gain set to zero.
 
@@ -111,9 +111,9 @@ The full PID implementation converts the three requested Euler rates into body r
 
 With back-calculation, the PID integral contribution follows
 
-$$
+```math
 \dot I_p=K_i e_p+K_{aw}(\tau_{\mathrm{limited}}-\tau_{\mathrm{requested}}).
-$$
+```
 
 The mixer maps the clipped motor commands back to torque. If the motors can supply only 0.3 N·m of a requested 0.5 N·m, the correction uses −0.2 N·m. It slows or reverses accumulation while the request exceeds what the motors can deliver.
 
@@ -124,16 +124,16 @@ The mixer maps the clipped motor commands back to torque. If the motors can supp
 
 For a simplified roll-rate loop, ignore the outer loop, motor lag, limits and coupling. Let $J$ be roll inertia and $b$ rotational damping. Start with $J\dot p+bp=\tau_x$. Closing the PI rate loop gives the characteristic equation
 
-$$
+```math
 s^2+\frac{b+K_p}{J}s+\frac{K_i}{J}=0.
-$$
+```
 
 Match coefficients with $s^2+2\zeta\omega_n s+\omega_n^2=0$.
 
-$$
+```math
 \omega_n=\sqrt{K_i/J},\qquad
 \zeta=\frac{b+K_p}{2\sqrt{JK_i}}.
-$$
+```
 
 | Change one gain | What changes in this example |
 |---|---|
@@ -146,10 +146,10 @@ $$
 
 For a standard underdamped second-order step response,
 
-$$
+```math
 s_{1,2}=-\zeta\omega_n\pm j\omega_n\sqrt{1-\zeta^2},\qquad
 T_{s,2\%}\approx\frac{4}{\zeta\omega_n}.
-$$
+```
 
 At fixed damping ratio, changing $\omega_n$ from 4 to 10 squeezes the response horizontally by a factor of 2.5. It reaches the same percentage overshoot sooner. The full quadcopter has additional poles, limits and coupling, so this shortcut cannot predict its settling time by itself.
 
@@ -160,9 +160,9 @@ At fixed damping ratio, changing $\omega_n$ from 4 to 10 squeezes the response h
 
 The pilot supplies three desired angles. The plant receives four motor commands. The controller connects them. Here $x$ and $u$ are deviations from level hover and $r_{\mathrm{ref}}$ is the angle reference. The body yaw rate uses the separate symbol $r$.
 
-$$
+```math
 \dot x=Ax+Bu,\qquad y=Cx+Du.
-$$
+```
 
 | Matrix | Size | Question it answers |
 |---|---|---|
@@ -178,18 +178,18 @@ $$
 
 For the original design with exact state feedback, $u=-Kx+Nr_{\mathrm{ref}}$. Substitution gives
 
-$$
+```math
 \dot x=(A-BK)x+BNr_{\mathrm{ref}}.
-$$
+```
 
 The feedback gain changes the poles through $A-BK$. The reference enters through $BN$. For the enhanced controller, define $z$ as the three integrated angle errors. With saturation inactive and exact state estimates, the corresponding equation is
 
-$$
+```math
 \begin{bmatrix}\dot x\\\dot z\end{bmatrix}
 =\underbrace{\begin{bmatrix}A-BK_x&-BK_i\\-C_r&0\end{bmatrix}}_{\text{13-state closed-loop matrix}}
 \begin{bmatrix}x\\z\end{bmatrix}
 +\begin{bmatrix}BN\\I_3\end{bmatrix}r_{\mathrm{ref}}.
-$$
+```
 
 The selected poles are three pairs at $-8.3894\pm1.1683j$, three at $-3.8257$ and four at $-30.7461$. The slowest group sits at $-3.8257$. The complex pair alone cannot describe the entire response. Observer dynamics add ten more states to the simulated loop.
 
@@ -200,9 +200,9 @@ The selected poles are three pairs at $-8.3894\pm1.1683j$, three at $-3.8257$ an
 
 The enhanced controller uses the **rate-limited** reference in both the feedforward and integral paths. Its absolute motor command is
 
-$$
+```math
 u_{\mathrm{cmd}}=u_0+Nr_{\mathrm{ref}}-K_x\hat x-K_i z.
-$$
+```
 
 | Term | What it contributes |
 |---|---|
@@ -215,9 +215,9 @@ $$
 
 [The original design](MATLAB/state_feedback.m) computes the closed-loop steady-state map and its pseudoinverse.
 
-$$
+```math
 G_0=-C_r(A-BK)^{-1}B,\qquad N=G_0^\dagger.
-$$
+```
 
 For a stable original loop with full row rank in $G_0$, the product $G_0N=I_3$ gives nominal constant-reference tracking. The [enhanced tuner](MATLAB/tune_quad.m) kept that original $N$ fixed while changing the feedback gains. The enhanced integrators can remove constant offsets when the loop settles with sufficient actuator authority. That leaves room to study how $N$ shapes the path to the target.
 
@@ -268,9 +268,9 @@ $code | node
 
 The observer predicts motion from the model and the motor commands after clipping. It then uses the difference between the measured and predicted angles and rates to correct the estimate.
 
-$$
+```math
 \dot{\hat x}=A\hat x+Bu_{\mathrm{sat}}+L(y-C\hat x).
-$$
+```
 
 | Property | Lab result | Meaning |
 |---|---|---|
@@ -297,10 +297,10 @@ Remember the equal motor increments in section 1? A common initial thrust error 
 | Final absolute error | Vertical gap at the last sample, in radians |
 | Motor-seconds | Add each motor’s clipped duration once. Two motors clipping for 0.5 s together count as 1 motor-second |
 
-$$
+```math
 \mathrm{IAE}=\int_0^T |r_{\mathrm{target}}(t)-y(t)|\,dt,
 \qquad e_{\mathrm{final}}=|r_{\mathrm{target}}(T)-y(T)|.
-$$
+```
 
 In the [five-second torque-step test](validation/comparison.csv), PID accumulated 0.29849 rad·s of roll error and enhanced feedback accumulated 0.41911 rad·s. At the last sample, enhanced feedback was closer by about a factor of eleven (0.0000544 versus 0.000594 rad). Imagine shading the entire gap between two curves, then measuring only the last vertical slice.
 
@@ -315,9 +315,9 @@ The two controllers shape commands differently. The browser scores against the o
 
 For the roll–pitch–yaw convention used here, the body rates are $p,q,r$. The heading rate is
 
-$$
+```math
 \dot{\psi}=\frac{q\sin\phi+r\cos\phi}{\cos\theta}.
-$$
+```
 
 Near level hover, $\dot{\psi}\approx r$. At 50° roll and 30° pitch, $\dot{\psi}\approx 0.885q+0.742r$. The rates themselves can vary throughout the maneuver.
 
