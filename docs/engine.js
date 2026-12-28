@@ -45,7 +45,7 @@ function simulate(sf,full,target,limit=2*hover,step=0,seconds=8,sub=1){
   desired=target.map(v=>Math.sign(v)*Math.min(Math.abs(v),(ms+1)*.001*S.ref_rate_limit));
   dist=ms>=2000?step:0;
   const a=rhs(x);
-  if(n%sub===0)points.push([n*dt,...x.slice(0,6),...cmd.map(v=>v+hover)]);
+  if(n%sub===0)points.push([n*dt,...x.slice(0,6),...cmd.map(v=>v+hover),...x.slice(6,10).map(v=>v+hover)]);
   if(n===seconds*1000*sub)break;
   sat+=dt*cmd.filter((v,i)=>Math.abs(v-clipped[i])>1e-8).length;
   const next=(v,h)=>x.map((z,i)=>z+v[i]*h);
