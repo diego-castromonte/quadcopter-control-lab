@@ -1,0 +1,17 @@
+slprj/
+*.slxc
+*.asv
+*.autosave
+*.slx.*
+*.mex*
+*.mldatx
+*.log
+*.mat
+RESULTS/*
+!RESULTS/Optimized_Controllers.mat
+Archive/
+.DS_Store
+Thumbs.db
+.env*
+node_modules/
+__pycache__/

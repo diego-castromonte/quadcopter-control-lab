@@ -1,0 +1,6 @@
+*.slx binary
+*.mat binary
+*.png binary
+*.m text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
