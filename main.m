@@ -9,10 +9,11 @@ use_optimized = true;  % false restores the original initialization scripts
 
 %% Project directory and paths
 project_root = fileparts(mfilename('fullpath'));
+%% Add Project Paths
 addpath(fullfile(project_root,'MATLAB'));
 addpath(fullfile(project_root,'MATLAB','experiments'));
+addpath(fullfile(project_root,'MATLAB','optimization'));
 addpath(fullfile(project_root,'SIMULINK'));
-
 %% Initialize the original designs first
 drone_parameters;
 pid_controller;
@@ -179,3 +180,9 @@ function savePair(pathname,R,PID_opt,SF_opt,PID_parameters,SF_parameters,SF_pole
 assert(~isfile(pathname),'Existing controller file was preserved.');
 save(pathname,'R','PID_opt','SF_opt','PID_parameters','SF_parameters','SF_poles','controller_comparison');
 end
+%% Experimental Outer Loop PI Controller
+Ki_roll_angle = 4;
+Kaw_roll_angle = 4;
+
+Kd_roll_angle = 0.1;
+Tf_roll_angle = 0.02;

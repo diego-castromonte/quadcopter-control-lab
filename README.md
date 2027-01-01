@@ -4,6 +4,12 @@
 
 How does a drone turn when it’s already tilted? Give two controllers the same maneuver and see how closely each follows it. This lab models the **orientation** of a 2.344 kg quadcopter. It leaves altitude and horizontal position for future work.
 
+## Roll validation · Experiment 24
+
+At 1000 Hz, calibrated feedback passed **494 of 500** simulated roll steps and **9 of 12** corners. The six random misses were small commands that took too long to settle. I kept the Kalman observer for diagnostics.
+
+[Engineering report and data](docs/roll24/README.md) · [Lab notebook](Lab-Notebook.md)
+
 ## Why I built this
 
 I wanted to put what I learned in System Theory (ECE 5101) and Controls Laboratory (ECE 4122) to work as I learn guidance, navigation, and control (GNC). I thought the hard part would be getting the drone to follow a command. What took me longer was figuring out **why the same controller could look great in one simulation and struggle in another**.
